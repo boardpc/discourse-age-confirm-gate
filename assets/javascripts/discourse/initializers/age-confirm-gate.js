@@ -53,7 +53,11 @@ function initializeAgeConfirmGate(api) {
   );
 
   // Pass plugin custom fields through signup when self-confirm is allowed.
-  if (!siteSettings.age_confirm_gate_staff_verification_required) {
+  // Newer Discourse builds may not register controller:create-account.
+  if (
+    !siteSettings.age_confirm_gate_staff_verification_required &&
+    api.container.lookup("controller:create-account")
+  ) {
     api.modifyClass(
       "controller:create-account",
       (Superclass) =>
