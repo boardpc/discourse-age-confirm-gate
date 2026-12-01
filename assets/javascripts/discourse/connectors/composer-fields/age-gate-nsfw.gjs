@@ -7,6 +7,13 @@ import { i18n } from "discourse-i18n";
 
 const NSFW_FIELD = "age_gate_nsfw";
 
+function readNsfwFlag(object) {
+  if (!object) {
+    return false;
+  }
+  return !!(object.age_gate_nsfw ?? object.custom_fields?.[NSFW_FIELD]);
+}
+
 export default class AgeGateNsfwComposer extends Component {
   static shouldRender(_args, context) {
     return context.siteSettings.age_confirm_gate_enabled;
@@ -15,7 +22,12 @@ export default class AgeGateNsfwComposer extends Component {
   @service siteSettings;
   @service currentUser;
 
-  @tracked checked = !!this.args.outletArgs?.model?.age_gate_nsfw;
+  @tracked checked = false;
+
+  constructor() {
+    super(...arguments);
+    this.checked = this.hydrateComposerFromTopic();
+  }
 
   get minAge() {
     return this.siteSettings.age_confirm_gate_min_age;
@@ -34,9 +46,31 @@ export default class AgeGateNsfwComposer extends Component {
 
   get categoryAlreadyNsfw() {
     const category = this.args.outletArgs?.model?.category;
-    return !!(
-      category?.age_gate_nsfw || category?.custom_fields?.age_gate_nsfw
-    );
+    return readNsfwFlag(category);
+  }
+
+  hydrateComposerFromTopic() {
+    const model = this.args.outletArgs?.model;
+    if (!model) {
+      return false;
+    }
+
+    const topic = model.topic;
+    let value = readNsfwFlag(model);
+
+    // When editing the first post, copy the persisted topic flag onto the composer
+    // so the checkbox and serializeToTopic both see the DB value.
+    if (topic) {
+      value = readNsfwFlag(topic);
+      this.writeComposerValue(model, value);
+    }
+
+    return value;
+  }
+
+  writeComposerValue(model, value) {
+    model.set?.(NSFW_FIELD, value);
+    model.age_gate_nsfw = value;
   }
 
   @action
@@ -47,8 +81,7 @@ export default class AgeGateNsfwComposer extends Component {
     if (!model) {
       return;
     }
-    model.set?.(NSFW_FIELD, value);
-    model.age_gate_nsfw = value;
+    this.writeComposerValue(model, value);
   }
 
   <template>

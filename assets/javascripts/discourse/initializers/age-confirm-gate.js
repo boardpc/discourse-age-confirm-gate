@@ -10,8 +10,10 @@ function initializeAgeConfirmGate(api) {
     return;
   }
 
+  // Payload key === composer model property so create/edit both send composer.age_gate_nsfw.
   api.serializeOnCreate(NSFW_FIELD);
-  api.serializeToTopic(NSFW_FIELD, `topic.${NSFW_FIELD}`);
+  api.serializeToDraft(NSFW_FIELD);
+  api.serializeToTopic(NSFW_FIELD, NSFW_FIELD);
 
   api.modifyClass(
     "model:composer",

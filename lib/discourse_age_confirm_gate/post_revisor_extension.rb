@@ -11,19 +11,27 @@ module DiscourseAgeConfirmGate
 
     def guard_age_gate_nsfw_field!(editor, fields)
       return unless fields.is_a?(Hash)
-
-      custom_fields = fields[:custom_fields] || fields["custom_fields"]
-      return if custom_fields.blank?
-      return unless custom_fields.key?(NSFW_FIELD) || custom_fields.key?(NSFW_FIELD.to_sym)
-
-      key = custom_fields.key?(NSFW_FIELD) ? NSFW_FIELD : NSFW_FIELD.to_sym
-      new_value = ActiveModel::Type::Boolean.new.cast(custom_fields[key])
-      old_value = @topic.age_gate_nsfw
-
-      return if new_value == old_value
       return if editor&.staff?
 
+      new_value = nsfw_value_from_fields(fields)
+      return if new_value.nil?
+      return if new_value == @topic.age_gate_nsfw
+
       raise Discourse::InvalidAccess.new("age_gate_nsfw is locked after create for non-staff")
+    end
+
+    def nsfw_value_from_fields(fields)
+      if fields.key?(NSFW_FIELD) || fields.key?(NSFW_FIELD.to_sym)
+        key = fields.key?(NSFW_FIELD) ? NSFW_FIELD : NSFW_FIELD.to_sym
+        return ActiveModel::Type::Boolean.new.cast(fields[key])
+      end
+
+      custom_fields = fields[:custom_fields] || fields["custom_fields"]
+      return nil if custom_fields.blank?
+      return nil unless custom_fields.key?(NSFW_FIELD) || custom_fields.key?(NSFW_FIELD.to_sym)
+
+      key = custom_fields.key?(NSFW_FIELD) ? NSFW_FIELD : NSFW_FIELD.to_sym
+      ActiveModel::Type::Boolean.new.cast(custom_fields[key])
     end
   end
 end

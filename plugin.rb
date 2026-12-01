@@ -83,6 +83,30 @@ after_initialize do
     UserUpdater.prepend(DiscourseAgeConfirmGate::UserUpdaterExtension)
   end
 
+  # Composer serializeOnCreate sends age_gate_nsfw as a top-level create param.
+  # PostsController only maps topic_custom_fields into TopicCreator; persist via event.
+  on(:topic_created) do |topic, opts, _user|
+    next if opts.blank?
+
+    key =
+      if opts.key?(nsfw_field.to_sym)
+        nsfw_field.to_sym
+      elsif opts.key?(nsfw_field)
+        nsfw_field
+      end
+    next unless key
+
+    topic.age_gate_nsfw = opts[key]
+    topic.save_custom_fields
+  end
+
+  # Composer serializeToTopic / TopicsController#update only revise tracked topic fields.
+  PostRevisor.track_topic_field(nsfw_field.to_sym) do |tc, value|
+    cast = ActiveModel::Type::Boolean.new.cast(value) || false
+    tc.record_change(nsfw_field, tc.topic.age_gate_nsfw, cast)
+    tc.topic.age_gate_nsfw = cast
+  end
+
   %i[topic_list_item listable_topic].each do |serializer|
     add_to_serializer(serializer, :age_gate_nsfw) { object.age_gate_nsfw }
     add_to_serializer(serializer, :age_gate_category_nsfw) do
