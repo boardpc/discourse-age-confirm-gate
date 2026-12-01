@@ -9,6 +9,17 @@ import { i18n } from "discourse-i18n";
 
 const USER_AGE_FIELD = "age_gate_confirmed_min_age";
 
+function readAgeFromModel(model) {
+  if (!model) {
+    return "";
+  }
+  const value = model[USER_AGE_FIELD] ?? model.custom_fields?.[USER_AGE_FIELD];
+  if (value === null || value === undefined || value === "") {
+    return "";
+  }
+  return String(value);
+}
+
 export default class AgeGateStaffStatus extends Component {
   static shouldRender(_args, context) {
     return (
@@ -20,7 +31,7 @@ export default class AgeGateStaffStatus extends Component {
   @service siteSettings;
 
   @tracked saving = false;
-  @tracked confirmedAge = this.#readAge();
+  @tracked draftAge = null;
 
   get minAge() {
     return this.siteSettings.age_confirm_gate_min_age;
@@ -30,14 +41,11 @@ export default class AgeGateStaffStatus extends Component {
     return this.args.outletArgs?.model;
   }
 
-  #readAge() {
-    const model = this.args.outletArgs?.model;
-    const value =
-      model?.custom_fields?.[USER_AGE_FIELD] ?? model?.[USER_AGE_FIELD];
-    if (value === null || value === undefined || value === "") {
-      return "";
+  get confirmedAge() {
+    if (this.draftAge !== null) {
+      return this.draftAge;
     }
-    return String(value);
+    return readAgeFromModel(this.model);
   }
 
   @action
@@ -51,8 +59,8 @@ export default class AgeGateStaffStatus extends Component {
   }
 
   @action
-  async onInput(event) {
-    this.confirmedAge = event.target.value;
+  onInput(event) {
+    this.draftAge = event.target.value;
   }
 
   @action
@@ -67,26 +75,38 @@ export default class AgeGateStaffStatus extends Component {
 
   async #save(value) {
     const model = this.model;
-    if (!model?.username) {
+    const username = model?.username || model?.get?.("username");
+    if (!username) {
       return;
     }
     this.saving = true;
     try {
-      await ajax(`/u/${model.username}.json`, {
+      // Form-encoded PUT omits null; send "" so UserUpdater can clear the field.
+      const payloadValue = value === null || value === undefined ? "" : value;
+      await ajax(`/u/${username}.json`, {
         type: "PUT",
         data: {
           custom_fields: {
-            [USER_AGE_FIELD]: value,
+            [USER_AGE_FIELD]: payloadValue,
           },
         },
       });
-      if (!model.custom_fields) {
-        model.custom_fields = {};
+
+      const stored = value === null || value === undefined ? null : value;
+      if (typeof model.set === "function") {
+        model.set(USER_AGE_FIELD, stored);
+        model.set("custom_fields", {
+          ...(model.custom_fields || {}),
+          [USER_AGE_FIELD]: stored,
+        });
+      } else {
+        model[USER_AGE_FIELD] = stored;
+        model.custom_fields = {
+          ...(model.custom_fields || {}),
+          [USER_AGE_FIELD]: stored,
+        };
       }
-      model.custom_fields[USER_AGE_FIELD] = value;
-      model[USER_AGE_FIELD] = value;
-      this.confirmedAge =
-        value === null || value === undefined ? "" : String(value);
+      this.draftAge = null;
     } catch (error) {
       popupAjaxError(error);
     } finally {

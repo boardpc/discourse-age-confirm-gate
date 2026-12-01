@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
@@ -14,8 +13,6 @@ export default class AgeGateConfirmPreferences extends Component {
 
   @service siteSettings;
 
-  @tracked checked = this.#isConfirmed();
-
   get minAge() {
     return this.siteSettings.age_confirm_gate_min_age;
   }
@@ -29,10 +26,19 @@ export default class AgeGateConfirmPreferences extends Component {
   }
 
   get confirmedAge() {
-    return (
-      this.model?.custom_fields?.[USER_AGE_FIELD] ??
-      this.model?.[USER_AGE_FIELD]
-    );
+    const model = this.model;
+    if (!model) {
+      return null;
+    }
+    return model.custom_fields?.[USER_AGE_FIELD] ?? model[USER_AGE_FIELD];
+  }
+
+  get checked() {
+    const age = this.confirmedAge;
+    if (age === null || age === undefined || age === "") {
+      return false;
+    }
+    return Number(age) >= Number(this.minAge);
   }
 
   get statusText() {
@@ -43,28 +49,28 @@ export default class AgeGateConfirmPreferences extends Component {
     return i18n("age_confirm_gate.preferences.status_confirmed", { age });
   }
 
-  #isConfirmed() {
-    const age = this.confirmedAge;
-    if (age === null || age === undefined || age === "") {
-      return false;
-    }
-    return Number(age) >= Number(this.minAge);
-  }
-
   @action
   onToggle(event) {
     const value = event.target.checked;
-    this.checked = value;
     const model = this.model;
     if (!model) {
       return;
     }
-    if (!model.custom_fields) {
-      model.custom_fields = {};
-    }
+
     const next = value ? Number(this.minAge) : null;
-    model.custom_fields[USER_AGE_FIELD] = next;
-    model[USER_AGE_FIELD] = next;
+    const customFields = {
+      ...(model.custom_fields || {}),
+      [USER_AGE_FIELD]: next,
+    };
+
+    // Use Ember setters so preferences save + UI both see the updated value.
+    if (typeof model.set === "function") {
+      model.set("custom_fields", customFields);
+      model.set(USER_AGE_FIELD, next);
+    } else {
+      model.custom_fields = customFields;
+      model[USER_AGE_FIELD] = next;
+    }
   }
 
   <template>

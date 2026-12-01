@@ -203,6 +203,41 @@ RSpec.describe DiscourseAgeConfirmGate::Access do
       user.reload
       expect(user.age_gate_confirmed_min_age).to eq(18)
     end
+
+    it "persists self-updates when staff verification is not required" do
+      SiteSetting.age_confirm_gate_staff_verification_required = false
+      updater = UserUpdater.new(user, user)
+      updater.update(custom_fields: { DiscourseAgeConfirmGate::USER_AGE_FIELD => 18 })
+      user.reload
+      expect(user.age_gate_confirmed_min_age).to eq(18)
+      expect(user.custom_fields[DiscourseAgeConfirmGate::USER_AGE_FIELD].to_i).to eq(18)
+    end
+
+    it "allows clearing the field when staff verification is not required" do
+      SiteSetting.age_confirm_gate_staff_verification_required = false
+      confirm_user!
+      updater = UserUpdater.new(user, user)
+      updater.update(custom_fields: { DiscourseAgeConfirmGate::USER_AGE_FIELD => nil })
+      user.reload
+      expect(user.age_gate_confirmed_min_age).to eq(nil)
+    end
+
+    it "clears the field when staff sends a blank string" do
+      SiteSetting.age_confirm_gate_staff_verification_required = true
+      confirm_user!
+      updater = UserUpdater.new(admin, user)
+      updater.update(custom_fields: { DiscourseAgeConfirmGate::USER_AGE_FIELD => "" })
+      user.reload
+      expect(user.age_gate_confirmed_min_age).to eq(nil)
+    end
+
+    it "allows staff to set the field when staff verification is not required" do
+      SiteSetting.age_confirm_gate_staff_verification_required = false
+      updater = UserUpdater.new(admin, user)
+      updater.update(custom_fields: { DiscourseAgeConfirmGate::USER_AGE_FIELD => 21 })
+      user.reload
+      expect(user.age_gate_confirmed_min_age).to eq(21)
+    end
   end
 
   describe "category OR topic matrix" do

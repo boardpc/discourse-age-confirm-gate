@@ -3,27 +3,14 @@ import { withPluginApi } from "discourse/lib/plugin-api";
 const NSFW_FIELD = "age_gate_nsfw";
 const USER_AGE_FIELD = "age_gate_confirmed_min_age";
 
-function initializeAgeConfirmGate(api) {
-  const siteSettings = api.container.lookup("service:site-settings");
-
-  if (!siteSettings.age_confirm_gate_enabled) {
+function ensureCustomFieldsOnProfileSave(api, siteSettings) {
+  // Modern Discourse: saveAttrNames is a fresh getter each access; pushing is a no-op.
+  if (typeof api.addSaveableCustomFields === "function") {
+    api.addSaveableCustomFields("profile");
     return;
   }
 
-  // Payload key === composer model property so create/edit both send composer.age_gate_nsfw.
-  api.serializeOnCreate(NSFW_FIELD);
-  api.serializeToDraft(NSFW_FIELD);
-  api.serializeToTopic(NSFW_FIELD, NSFW_FIELD);
-
-  api.modifyClass(
-    "model:composer",
-    (Superclass) =>
-      class extends Superclass {
-        age_gate_nsfw = false;
-      }
-  );
-
-  // Ensure preferences saves include our custom field.
+  // Legacy fallback for older Discourse builds.
   api.modifyClass(
     "controller:preferences/profile",
     (Superclass) =>
@@ -51,6 +38,29 @@ function initializeAgeConfirmGate(api) {
         }
       }
   );
+}
+
+function initializeAgeConfirmGate(api) {
+  const siteSettings = api.container.lookup("service:site-settings");
+
+  if (!siteSettings.age_confirm_gate_enabled) {
+    return;
+  }
+
+  // Payload key === composer model property so create/edit both send composer.age_gate_nsfw.
+  api.serializeOnCreate(NSFW_FIELD);
+  api.serializeToDraft(NSFW_FIELD);
+  api.serializeToTopic(NSFW_FIELD, NSFW_FIELD);
+
+  api.modifyClass(
+    "model:composer",
+    (Superclass) =>
+      class extends Superclass {
+        age_gate_nsfw = false;
+      }
+  );
+
+  ensureCustomFieldsOnProfileSave(api, siteSettings);
 
   // Pass plugin custom fields through signup when self-confirm is allowed.
   // Newer Discourse builds may not register controller:create-account.

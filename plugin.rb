@@ -146,4 +146,12 @@ after_initialize do
   add_to_serializer(:user, :age_gate_compliant) do
     DiscourseAgeConfirmGate::Access.user_compliant?(object)
   end
+
+  # Admin user page uses AdminDetailedUserSerializer (no custom_fields payload).
+  add_to_serializer(:admin_detailed_user, :age_gate_confirmed_min_age) do
+    object.age_gate_confirmed_min_age
+  end
+  add_to_serializer(:admin_detailed_user, :age_gate_compliant) do
+    DiscourseAgeConfirmGate::Access.user_compliant?(object)
+  end
 end
