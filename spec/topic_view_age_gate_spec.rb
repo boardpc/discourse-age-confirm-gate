@@ -16,14 +16,29 @@ RSpec.describe DiscourseAgeConfirmGate::TopicViewExtension do
     topic.save_custom_fields
   end
 
-  it "keeps a redacted first post so the client has a closestPost" do
+  it "keeps a relation-backed first post so TopicView#read_posts_set can pluck" do
     view = TopicView.new(topic.id, user)
 
-    expect(view.posts.length).to eq(1)
-    expect(view.posts.first.post_number).to eq(1)
-    expect(view.posts.first.cooked).to eq("")
-    expect(view.posts.first.raw).to eq("")
+    expect(view.posts).to respond_to(:pluck)
+    expect(view.posts.pluck(:post_number)).to eq([1])
     expect(view.filtered_post_ids).to eq([post.id])
+    expect(view.age_gate_redact_posts?).to eq(true)
+    # DB content stays intact; serializer blanks cooked/raw for the client.
+    expect(view.posts.first.raw).to include("secret")
+  end
+
+  it "does not raise when building read state for a logged-in gated viewer" do
+    view = TopicView.new(topic.id, user)
+    expect { view.send(:read_posts_set) }.not_to raise_error
+  end
+
+  it "redacts cooked/raw through PostSerializer while gated" do
+    view = TopicView.new(topic.id, user)
+    serializer = PostSerializer.new(view.posts.first, scope: Guardian.new(user), root: false)
+    serializer.topic_view = view
+
+    expect(serializer.cooked).to eq("")
+    expect(serializer.raw).to eq("")
   end
 
   it "does not strip posts for compliant users" do
@@ -33,6 +48,7 @@ RSpec.describe DiscourseAgeConfirmGate::TopicViewExtension do
     view = TopicView.new(topic.id, user)
 
     expect(view.posts.length).to be >= 2
+    expect(view.age_gate_redact_posts?).to eq(false)
     expect(view.posts.first.raw).to include("secret")
   end
 end

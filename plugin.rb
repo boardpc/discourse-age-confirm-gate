@@ -20,6 +20,7 @@ after_initialize do
   require_relative "lib/discourse_age_confirm_gate/post_revisor_extension"
   require_relative "lib/discourse_age_confirm_gate/topics_controller_extension"
   require_relative "lib/discourse_age_confirm_gate/user_updater_extension"
+  require_relative "lib/discourse_age_confirm_gate/post_serializer_extension"
 
   nsfw_field = DiscourseAgeConfirmGate::NSFW_FIELD
   user_age_field = DiscourseAgeConfirmGate::USER_AGE_FIELD
@@ -81,6 +82,7 @@ after_initialize do
     PostRevisor.prepend(DiscourseAgeConfirmGate::PostRevisorExtension)
     TopicsController.prepend(DiscourseAgeConfirmGate::TopicsControllerExtension)
     UserUpdater.prepend(DiscourseAgeConfirmGate::UserUpdaterExtension)
+    PostSerializer.prepend(DiscourseAgeConfirmGate::PostSerializerExtension)
   end
 
   # Composer serializeOnCreate sends age_gate_nsfw as a top-level create param.
