@@ -1,5 +1,14 @@
 # Changelog
 
+### [0.1.2](https://github.com/boardpc/discourse-age-confirm-gate/compare/v0.1.1...v0.1.2) (2026-12-02)
+
+### Bug Fixes
+
+- keep redacted OP when stripping age-gated topic posts ([4a53fb5](https://github.com/boardpc/discourse-age-confirm-gate/commit/4a53fb5cc026c309b5500eaf663140b85bd7ea1b))
+- keep TopicView posts as relation when age-gating ([b9c332a](https://github.com/boardpc/discourse-age-confirm-gate/commit/b9c332ae56bf8d00c942967131d6244ad47bc7c0))
+- persist age confirm on preferences and admin user ([00ef7d6](https://github.com/boardpc/discourse-age-confirm-gate/commit/00ef7d6480d711cc55df3290cdd08ad7f8f141ee))
+- persist topic age_gate_nsfw on create and edit ([364ffa8](https://github.com/boardpc/discourse-age-confirm-gate/commit/364ffa8a8469df2c613222ca634bb0093d6c5e41))
+
 ### 0.1.1 (2026-11-26)
 
 ### Features
