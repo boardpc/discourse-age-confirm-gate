@@ -26,7 +26,7 @@ export default class AgeGateBadge extends Component {
       class="age-confirm-gate-badge"
       title={{i18n "age_confirm_gate.badge.nsfw" minAge=this.minAge}}
     >
-      {{i18n "age_confirm_gate.badge.nsfw" minAge=this.minAge}}
+      {{~i18n "age_confirm_gate.badge.nsfw" minAge=this.minAge~}}
     </span>
   </template>
 }

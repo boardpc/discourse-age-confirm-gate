@@ -18,8 +18,6 @@
 }
 
 .age-confirm-gate-badge {
-  display: inline-block;
-  min-width: 0.5em;
   margin-inline-end: 0.4em;
   padding: 0.21em 0.42em;
   border-radius: var(--d-button-border-radius);
@@ -29,7 +27,7 @@
   font-weight: 700;
   line-height: var(--line-height-small);
   text-align: center;
-  vertical-align: middle;
+  vertical-align: 0.1em;
 }
 
 .age-confirm-gate-composer-nsfw,
