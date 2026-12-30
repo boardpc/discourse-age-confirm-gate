@@ -1,5 +1,12 @@
 # Changelog
 
+### [0.1.3](https://github.com/boardpc/discourse-age-confirm-gate/compare/v0.1.2...v0.1.3) (2026-12-30)
+
+### Styles
+
+- move age badge before topic title and restyle it ([305a2b6](https://github.com/boardpc/discourse-age-confirm-gate/commit/305a2b66674cbadc396ae435bb3bc98af0bac8c3))
+- render age badge inline and align it with topic title ([b2ce80c](https://github.com/boardpc/discourse-age-confirm-gate/commit/b2ce80cefd1dec81b2f86554bf978f623435e237))
+
 ### [0.1.2](https://github.com/boardpc/discourse-age-confirm-gate/compare/v0.1.1...v0.1.2) (2026-12-02)
 
 ### Bug Fixes
