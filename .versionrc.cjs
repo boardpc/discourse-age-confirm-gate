@@ -19,7 +19,7 @@ module.exports = {
     { type: "ci", section: "CI" },
     { type: "chore", section: "Chores", hidden: true },
     { type: "test", section: "Tests", hidden: true },
-    { type: "style", section: "Styles", hidden: true },
+    { type: "style", section: "Styles" },
     { type: "revert", section: "Reverts" },
     { type: "bump", section: "Chores", hidden: true },
   ],
